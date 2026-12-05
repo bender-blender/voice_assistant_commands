@@ -24,20 +24,51 @@ class NLCalendarDate(NLObject):
 
     @classproperty
     def pattern(cls) -> Pattern:
-        return Pattern("$day:NLDay( $month:NLMonth( $year:NLYear)?)?")
+        return Pattern(
+            "(( )?$day:NLDay)?"
+            "(( )?$month:NLMonth)?"
+            "(( )?$year:NLYear)?"
+        )
 
     async def did_parse(self, from_string: LocaleString) -> str:
 
-        if self.day is None:
-            raise ParseError
+        if not any(
+            component is not None
+            for component in (
+                self.day,
+                self.month,
+                self.year,
+            )
+        ):
+            raise ParseError(
+                "No calendar date components found"
+            )
         
-        if self.month is None:
-            self.month = self.now.month
+        day = (
+        self.day.value
+        if self.day is not None
+        else 1
+        )
 
-        if self.year is None:
-            self.year = self.now.year
+        month = (
+            self.month.value
+            if self.month is not None
+            else self.now.month
+        )
+
+        year = (
+            self.year.value
+            if self.year is not None
+            else self.now.year
+        )
+
+        self.value = (
+            f"{day:02d}."
+            f"{month:02d}."
+            f"{year}"
+        )
     
-        self.value = f"{self.day:02d}.{self.month:02d}.{self.year}"
+        self.value = f"{day:02d}.{month:02d}.{year}"
     
         return from_string
 
